@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset='utf-8'><title>NetPulse report</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f6f8fa;color:#1f2328}.wrap{max-width:1000px;margin:auto;padding:20px}.banner{color:#fff;padding:18px 22px;border-radius:8px}.banner h1{margin:0 0 6px;font-size:22px}table{border-collapse:collapse;width:100%;background:#fff;margin:8px 0}th,td{border:1px solid #d0d7de;padding:6px 9px;text-align:left;font-size:14px;vertical-align:top}th{background:#eaeef2}pre{background:#fff;border:1px solid #d0d7de;padding:12px;white-space:pre-wrap}h2{margin-top:26px}@media print{body{background:#fff}}</style></head><body><div class='wrap'><div class='banner' style='background:#cf222e'><h1>Internet works, but DNS (name resolution) is failing</h1><p>Public IP addresses are reachable, but website names cannot be resolved. Users will say &#x27;internet is not working&#x27; although only DNS is broken.</p><p>Confidence: High</p></div><h2>Diagnosis by layer</h2><table><tr><th>Layer</th><th>Check</th><th>Status</th><th>Details</th><th>Fix</th></tr><tr><td>1 Link</td><td>Network adapter</td><td style='color:#1a7f37;font-weight:700'>OK</td><td>Ethernet (simulated) (Wired/other) is up.</td><td></td></tr><tr><td>2 IP address</td><td>IP address (DHCP/static)</td><td style='color:#1a7f37;font-weight:700'>OK</td><td>192.168.1.25/255.255.255.0 (DHCP), DNS: 192.168.1.1</td><td></td></tr><tr><td>2 IP address</td><td>Gateway configuration</td><td style='color:#1a7f37;font-weight:700'>OK</td><td>Gateway 192.168.1.1 is inside the local subnet.</td><td></td></tr><tr><td>3 Network</td><td>Default gateway (router) reachable</td><td style='color:#1a7f37;font-weight:700'>OK</td><td>192.168.1.1 answered: 1.2 ms via icmp.</td><td></td></tr><tr><td>3 Network</td><td>Internet reachable by IP</td><td style='color:#1a7f37;font-weight:700'>OK</td><td>Reached 1.1.1.1, 8.8.8.8 (15.0 ms via icmp).</td><td></td></tr><tr><td>7 Name resolution</td><td>DNS resolution</td><td style='color:#cf222e;font-weight:700'>FAIL</td><td>Cannot resolve example.com or www.google.com. Configured DNS: 192.168.1.1: no reply (server down or blocked). Public DNS 1.1.1.1 answers.</td><td>Change the DNS server on the adapter (or router) to 1.1.1.1 / 8.8.8.8 and test again.</td></tr><tr><td>7 Application</td><td>Web access (HTTP/HTTPS)</td><td style='color:#6e7781;font-weight:700'>SKIP</td><td>Not tested: blocked by an earlier failure (DNS_FAILURE)</td><td></td></tr><tr><td>7 Application</td><td>System clock (needed for HTTPS)</td><td style='color:#6e7781;font-weight:700'>SKIP</td><td>Not tested: blocked by an earlier failure (DNS_FAILURE)</td><td></td></tr><tr><td>Quality</td><td>Connection quality</td><td style='color:#6e7781;font-weight:700'>SKIP</td><td>Not tested: blocked by an earlier failure (DNS_FAILURE)</td><td></td></tr></table><h2>Recommended actions</h2><ol><li>Windows: &#x27;ipconfig /flushdns&#x27;. Linux: &#x27;sudo resolvectl flush-caches&#x27;.</li><li>Change the DNS server on the adapter (or router) to 1.1.1.1 / 8.8.8.8 and test again.</li><li>If the company DNS server is the problem, restart the DNS service / check the server.</li></ol><p><b>Escalate to:</b> Network/server team (DNS server)</p><h2>System health</h2><table><tr><th>Item</th><th>Value</th></tr><tr><td>Host</td><td>vm</td></tr><tr><td>OS</td><td>Linux 6.18.44-fc-v880</td></tr><tr><td>Uptime (days)</td><td>0.0</td></tr><tr><td>Memory used %</td><td>7</td></tr><tr><td>Disk /</td><td>2.7% of 270.6 GB</td></tr></table><h2>Helpdesk ticket text</h2><pre>SUMMARY: Internet works, but DNS (name resolution) is failing
+DATE: 2026-11-30 21:52:09   (NetPulse diagnosis, mode: simulated)
+
+ENVIRONMENT:
+  Host: vm | OS: Linux 6.18.44-fc-v880
+  Adapter: Ethernet (simulated) | IP: 192.168.1.25/255.255.255.0 | Gateway: 192.168.1.1 | DNS: 192.168.1.1
+
+CHECKS PERFORMED (bottom-up):
+  [OK  ] Network adapter: Ethernet (simulated) (Wired/other) is up.
+  [OK  ] IP address (DHCP/static): 192.168.1.25/255.255.255.0 (DHCP), DNS: 192.168.1.1
+  [OK  ] Gateway configuration: Gateway 192.168.1.1 is inside the local subnet.
+  [OK  ] Default gateway (router) reachable: 192.168.1.1 answered: 1.2 ms via icmp.
+  [OK  ] Internet reachable by IP: Reached 1.1.1.1, 8.8.8.8 (15.0 ms via icmp).
+  [FAIL] DNS resolution: Cannot resolve example.com or www.google.com. Configured DNS: 192.168.1.1: no reply (server down or blocked). Public DNS 1.1.1.1 answers.
+  [SKIP] Web access (HTTP/HTTPS): Not tested: blocked by an earlier failure (DNS_FAILURE)
+  [SKIP] System clock (needed for HTTPS): Not tested: blocked by an earlier failure (DNS_FAILURE)
+  [SKIP] Connection quality: Not tested: blocked by an earlier failure (DNS_FAILURE)
+
+PROBABLE CAUSE (confidence: High):
+  Public IP addresses are reachable, but website names cannot be resolved. Users will say &#x27;internet is not working&#x27; although only DNS is broken.
+
+RECOMMENDED ACTIONS:
+  1. Windows: &#x27;ipconfig /flushdns&#x27;. Linux: &#x27;sudo resolvectl flush-caches&#x27;.
+  2. Change the DNS server on the adapter (or router) to 1.1.1.1 / 8.8.8.8 and test again.
+  3. If the company DNS server is the problem, restart the DNS service / check the server.
+
+ESCALATE TO: Network/server team (DNS server)
+RESOLUTION / NOTES: ______________________</pre><p style='color:#6e7781;font-size:12px'>Generated by NetPulse 3.0 on 2026-11-30 21:52:09 (simulated mode)</p></div></body></html>

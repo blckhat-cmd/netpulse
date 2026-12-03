@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetPulse</title><style>
+:root{--bg:#f6f8fa;--card:#fff;--fg:#1f2328;--mut:#656d76;--bd:#d0d7de;--acc:#0969da;--ok:#1a7f37;--warn:#b36b00;--bad:#cf222e}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--mut:#8b949e;--bd:#30363d;--acc:#4493f8;--ok:#3fb950;--warn:#d29922;--bad:#f85149}}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.45}
+header{padding:14px 22px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header h1{margin:0;font-size:21px}header span{color:var(--mut);font-size:13px}
+#groups{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 6px}
+#groups button{border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:20px;cursor:pointer;font-size:15px;font-weight:600}
+#groups button.on{background:var(--acc);color:#fff}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 22px 12px;border-bottom:1px solid var(--bd)}
+#tabs button{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:7px 13px;border-radius:6px;cursor:pointer;font-size:14px}
+#tabs button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+main{padding:16px 22px 40px;max-width:980px}
+.intro{margin:0 0 12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:18px;margin-bottom:14px}
+input,select{padding:8px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg);font-size:14px}
+.go{background:var(--acc);color:#fff;border:0;padding:9px 20px;border-radius:6px;cursor:pointer;font-size:15px;font-weight:600}.go:disabled{opacity:.5;cursor:wait}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}
+.verdict{padding:16px 18px;border-radius:10px;color:#fff;margin:14px 0}.verdict h2{margin:0 0 6px;font-size:21px}.verdict small{display:block;margin-top:8px;opacity:.9}
+.s-GOOD{color:var(--ok);font-weight:700}.s-WARN{color:var(--warn);font-weight:700}.s-ISSUE{color:var(--bad);font-weight:700}.s-SKIPPED,.s-INFO{color:var(--mut);font-weight:600}
+.mut{color:var(--mut);font-size:13px}pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);padding:12px;border-radius:6px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+details{margin:10px 0}summary{cursor:pointer;color:var(--acc);font-weight:600;padding:4px 0}
+.fnd{border-left:5px solid var(--bd);padding:10px 14px;margin:10px 0;background:var(--bg);border-radius:6px}
+.fnd.f-ISSUE{border-color:var(--bad)}.fnd.f-WARN{border-color:var(--warn)}.fnd.f-GOOD{border-color:var(--ok)}
+.fnd h4{margin:0 0 4px;font-size:16px}.fnd ul,.fnd ol{margin:4px 0 4px 20px;padding:0}.fnd .tip{color:var(--mut)}
+.sum{font-size:16px;margin:4px 0 8px}
+.big{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}.big div{flex:1;min-width:170px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;text-align:center}
+.big b{display:block;font-size:30px}.big span{color:var(--mut);font-size:13px}
+.wait{color:var(--mut);font-style:italic}
+#modebox{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:14px}
+#modebox label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+#modebox button{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:6px;padding:5px 12px;cursor:pointer}
+.banner{padding:9px 22px;font-size:14px;border-bottom:1px solid var(--bd)}
+.banner.safe{background:var(--bg);color:var(--mut)}
+.raw{font-size:12px;margin:6px 0 0;white-space:pre-wrap;color:var(--mut)}
+.banner.deep{background:var(--warn);color:#fff;font-weight:600}
+</style></head><body>
+<header><h1>NetPulse</h1><span>Network &amp; IT support toolkit v__VER__ | runs only on this computer</span><div id="modebox" hidden><label title="Safe mode only reads. Deep scan also sends active probes."><input type="checkbox" id="deep"> Deep scan</label><button id="quit" title="Stop NetPulse">Quit</button></div></header>
+<div id="banner" class="banner" hidden></div>
+<div id="groups"></div><div id="tabs"></div><main id="main"></main>
+<script>
+const TOKEN="__TOKEN__";
+const FAULTS=__FAULTS__;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,params){
+  const q=new URLSearchParams(params||{}).toString();
+  const r=await fetch("/api/"+path+(q?"?"+q:""),{headers:{"X-NP-Token":TOKEN}});
+  const t=await r.text(); if(!r.ok) throw new Error(t||r.status);
+  return path==="report"?t:JSON.parse(t);
+}
+const SUBNET_LABELS={input:'IP address',network:'Network address',prefix:'Prefix length',cidr:'CIDR',netmask:'Subnet mask',wildcard:'Wildcard mask',broadcast:'Broadcast address',first_host:'First usable host',last_host:'Last usable host',usable_hosts:'Usable hosts',total_addresses:'Total addresses',class:'Address class',private:'Private (RFC 1918)'};
+const ICON={GOOD:"OK",WARN:"Check",ISSUE:"Problem",SKIPPED:"Skipped",INFO:"Info"};
+const WORD={GOOD:"All good",INFO:"For your information",WARN:"Check this",ISSUE:"Problem"};
+const MARK={GOOD:"\u2713",INFO:"i",WARN:"!",ISSUE:"\u2717"};
+const TITLE={EVT_IP_CONFLICT:"Two devices use the same IP address",EVT_DISCONNECTS:"The network keeps disconnecting",EVT_WIFI_DROPS:"Wi-Fi keeps dropping",EVT_WIFI_CONNECT_FAIL:"Wi-Fi failed to connect",EVT_DNS_TIMEOUTS:"Website names are timing out",EVT_OTHER:"Other network warnings",EVT_CLEAN:"No network problems in the logs",EVT_UNAVAILABLE:"Event log not available",EVT_PARTIAL:"Some logs could not be read",
+MON_GATEWAY_OUTAGE:"The router stopped answering",MON_INTERNET_DROPS:"Internet dropped while the router stayed up",MON_DNS_DROPS:"Website name lookup dropped",MON_WEB_DROPS:"Web access dropped",MON_LATENCY_SPIKES:"Short slow-downs",MON_STABLE:"The connection was stable",MON_NOT_MONITORED:"Some parts were skipped",
+MTU_OK:"Packet size is fine",MTU_REDUCED:"Slightly smaller packets (normal)",MTU_LOW:"Small packet size on the path",MTU_BLACKHOLE:"Big packets may be getting lost",MTU_UNMEASURABLE:"Could not measure (ping is blocked)",
+DNS_OK:"DNS answers look honest",DNS_NXDOMAIN_HIJACK:"DNS redirects websites that do not exist",DNS_ANSWER_MISMATCH:"DNS gave unexpected answers",DNS_HOSTS_OVERRIDE:"The hosts file overrides well-known websites",DNS_HOSTS_ENTRIES:"The hosts file has custom entries",DNS_SERVER_SILENT:"A DNS server did not answer",DNS_NO_SERVERS:"No DNS server is set",
+FW_BLOCK_RULE:"A firewall rule blocks this",FW_NO_BLOCK:"No firewall rule blocks this",FW_DEFAULT_BLOCK:"The firewall blocks this by default",FW_PROFILE_OFF:"Firewall is off for this network type",FW_BLOCK_OTHER_PROGRAM:"Blocked only for another program",FW_UNAVAILABLE:"Firewall rules could not be read",
+DHCP_OK:"One DHCP server (router) answered",DHCP_MULTIPLE:"More than one DHCP server answered",DHCP_ROGUE:"An unknown DHCP server answered",DHCP_DIFFERENT_SERVER:"A different server than expected answered",DHCP_NO_OFFERS:"No answer (this proves nothing)",DHCP_INCONCLUSIVE:"The check could not run",
+VPN_NONE:"No VPN in use",VPN_ACTIVE:"A VPN is on",VPN_CONNECTED:"A VPN is connected",VPN_FULL_TUNNEL:"All your traffic goes through the VPN",VPN_LOW_MTU:"The VPN uses small packets (normal)",VPN_DISCONNECTED:"A VPN profile exists but is off",VPN_IDLE:"VPN software is installed but not connected",
+AD_NOT_JOINED:"This PC is not on a domain (nothing to check)",AD_OK:"Domain login looks healthy",AD_DC_NOT_FOUND:"Cannot find the domain server",AD_DC_UNREACHABLE:"The domain server is not reachable",AD_DC_PORT_BLOCKED:"Some domain ports are blocked",AD_TIME_SKEW:"This PC's clock differs from the domain",AD_TIME_NEAR_LIMIT:"The clock is close to the domain limit",AD_SECURE_CHANNEL:"This PC's trust with the domain is broken",
+SPEED_RESULT:"Your internet speed",SPEED_FAILED:"The speed test could not finish",SPEED_BELOW_EXPECTED:"Slower than expected"};
+const GROUPS=[["Home",["diagnose","speed","wifi","health"]],["Check my connection",["ping","trace","monitor","mtu","events"]],["Devices & servers",["lan","services","subnet"]],["Security & office",["dnscheck","firewall","dhcp","vpn","ad"]],["Reports",["report","bundle"]]];
+const INTRO={diagnose:"Click Diagnose. NetPulse checks your connection step by step and tells you what is wrong, what to do, and who to call.",speed:"Measures how fast your internet is. Uses about 60 MB of data and takes up to 30 seconds. If a VPN is on, you measure the speed through the VPN.",wifi:"Shows your Wi-Fi signal and nearby networks, and tells you if the channel is crowded.",health:"Quick look at disk space, memory and restart status of this PC.",
+ping:"Sends small test packets to a website or device. Shows how many get lost and how slow they are.",trace:"Shows the path your traffic takes and where it gets slow.",monitor:"Watches your connection for a while and tells you if and when it dropped. Good for \"it disconnects sometimes\" problems.",mtu:"Finds the largest packet that travels without being split. Only useful when big downloads hang but small pages work.",events:"Reads the Windows event log to show past network problems (disconnects, Wi-Fi drops, duplicate IPs).",
+lan:"Lists the devices on your local network.",services:"Checks if a printer or server answers on its usual ports.",subnet:"Subnet calculator and VLSM planner.",
+dnscheck:"Checks that your DNS server gives honest answers (not redirecting websites or tampered with).",firewall:"Type a device and port: NetPulse tells you which Windows Firewall rule blocks it. It only reports, it never changes rules.",dhcp:"Looks for more than one DHCP server (for example a home router plugged into the office network). Sends one test broadcast, takes no address.",vpn:"Shows if a VPN is on and whether all traffic goes through it.",ad:"For office PCs on a domain: checks the domain server, ports, clock and trust. Does nothing on a home PC.",
+report:"Creates one printable report of everything (Ctrl+P, then Save as PDF).",bundle:"Saves one zip file with all results, ready to send to support. Contains IP/MAC addresses and the PC name, no passwords."};
+const WAIT={diagnose:"Takes about 15-30 seconds.",speed:"Takes up to 30 seconds.",monitor:"Runs for the time you chose.",mtu:"Takes up to 20 seconds.",events:"Takes a few seconds.",dhcp:"Takes about 6 seconds.",ad:"Takes up to 20 seconds.",dnscheck:"Takes about 10 seconds.",bundle:"Takes 1-2 minutes.",lan:"Takes up to a minute.",report:"Takes about a minute.",trace:"Takes up to 30 seconds."};
+let CUR="diagnose";
+function findingsHtml(r){
+  const list=r.findings||[];const n=k=>list.filter(x=>x.status===k).length;
+  const sum=n("ISSUE")?`<span class="s-ISSUE">${n("ISSUE")} problem${n("ISSUE")>1?"s":""} found</span>`+(n("WARN")?` and ${n("WARN")} thing${n("WARN")>1?"s":""} to check`:""):n("WARN")?`<span class="s-WARN">${n("WARN")} thing${n("WARN")>1?"s":""} to check</span>`:`<span class="s-GOOD">No problems found</span>`;
+  const f=list.map(x=>{const act=x.status==="ISSUE"||x.status==="WARN";
+    return `<div class="fnd f-${esc(x.status)}"><h4><span class="s-${esc(x.status)}">${MARK[x.status]||""}</span> ${esc(TITLE[x.code]||x.code)}</h4>`
+    +((x.evidence||[]).length?"<ul>"+x.evidence.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul>":"")
+    +((x.advice||[]).length?(act?"<b>What to do</b><ol>"+x.advice.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>":'<div class="tip">Tip: '+esc(x.advice[0])+"</div>"):"")
+    +(x.escalate_to?"<div><b>Ask:</b> "+esc(x.escalate_to)+"</div>":"")
+    +`<div class="mut">${esc(WORD[x.status]||"")} &middot; how sure: ${esc(x.confidence)} &middot; code ${esc(x.code)}</div></div>`;}).join("");
+  let big="";
+  if(r.tool==="speed"&&r.data&&(r.data.down_mbps!=null||r.data.up_mbps!=null)){
+    big='<div class="big">'+(r.data.down_mbps!=null?`<div><b>${esc(r.data.down_mbps)}</b><span>Mbps download</span></div>`:"")+(r.data.up_mbps!=null?`<div><b>${esc(r.data.up_mbps)}</b><span>Mbps upload</span></div>`:"")+'</div><p class="mut">Rough guide: a video call needs about 3-5 Mbps, HD streaming about 5-10 Mbps.</p>';}
+  return `<p class="sum">${sum}</p>`+big+f+'<p class="mut">Checked '+esc(r.timestamp||"")+"</p>";
+}
+function toolErr(e){const m=e.message||"";if(/NP_DEEP_REQUIRED/.test(m))return m.replace(/^NP_DEEP_REQUIRED:\s*/,"")+" (switch at the top right)";if(/NP_ADMIN_REQUIRED/.test(m))return m.replace(/^NP_ADMIN_REQUIRED:\s*/,"");return /Unknown endpoint|404/.test(m)?"This tool is available in the Windows edition only.":m;}
+function table(h,rows){return "<table><tr>"+h.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+"</table>";}
+function busy(btn,on){btn.disabled=on;btn.textContent=on?"Working...":btn.dataset.l;const o=btn.closest(".card").querySelector("[id$=out]");if(on&&o)o.innerHTML='<p class="wait">Working... '+esc(WAIT[CUR]||"Please wait.")+"</p>";}
+function form(id,label,inner,run,render){
+  return {inner:`<div class="card"><div class="row">${inner}<button class="go" id="${id}" data-l="${label}">${label}</button></div><div id="${id}out"></div></div>`,
+    bind(){const b=$("#"+id);b.onclick=async()=>{busy(b,true);const o=$("#"+id+"out");o.innerHTML="";
+      try{o.innerHTML=await render(await run());}catch(e){o.innerHTML='<p class="s-ISSUE">'+esc(toolErr(e))+'</p>';}busy(b,false);};}};
+}
+function verdictHtml(d){const v=d.verdict;const col=v.code==="HEALTHY"?"var(--ok)":(v.code==="DEGRADED"||v.code==="CAPTIVE_PORTAL"||v.code==="CLOCK_SKEW")?"var(--warn)":"var(--bad)";
+  const acts=(d.mode==="live"&&v.actions&&v.actions.length)?'<h3>One-click fix</h3><div class="row">'+v.actions.map(a=>`<button class="go fix" data-a="${esc(a.id)}" data-c="${esc(a.confirm)}" data-r="${esc(a.rule||'')}">${esc(a.label)}</button>`).join("")+'</div><pre id="fixout" style="display:none"></pre>':"";
+  const fwRx=/^(Blocked by |escalate to:|Windows Firewall|No enabled outbound|Also blocks)/;
+  const fw=(v.evidence||[]).filter(e=>fwRx.test(e));
+  const ask=(v.escalate_to&&!/^none$/i.test(v.escalate_to))?"<p><b>If it is still not fixed, ask:</b> "+esc(v.escalate_to)+"</p>":"";
+  const rows=d.checks.map(c=>`<tr><td>${esc(c.title)}</td><td class="s-${esc(c.status)}">${esc(ICON[c.status]||c.status)}</td><td>${esc(c.detail)}${c.raw&&c.raw.length?`<pre class="raw">${esc(c.raw.join("\n"))}</pre>`:""}</td></tr>`).join("");
+  return `<div class="verdict" style="background:${col}"><h2>${esc(v.headline)}</h2><div>${esc(v.explanation)}</div><small>How sure: ${esc(v.confidence||"High")} &middot; checked ${esc(d.timestamp)}${d.mode==="live"?"":" (simulated)"}</small></div>`
+  +(v.message&&v.message!==v.headline?"<p><b>Detail:</b> "+esc(v.message)+"</p>":"")
+  +(fw.length?"<h3>Firewall evidence</h3><ul>"+fw.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul>":"")
+  +"<h3>What to do</h3><ol>"+v.fix_steps.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>"+acts+(v.actions_hidden?'<p class="mut">'+esc(v.actions_hidden)+"</p>":"")+ask
+  +"<details><summary>Show every step that was checked</summary><table><tr><th>Step</th><th>Result</th><th>Details</th></tr>"+rows+"</table></details>"
+  +"<details><summary>Technical evidence</summary><pre>"+esc((v.evidence||[]).join("\n"))+"</pre></details>"+(d.probe_log&&d.probe_log.length?"<details><summary>Raw probe log (every test, every try)</summary><pre>"+esc(d.probe_log.join("\n"))+"</pre></details>":"")
+  +"<details><summary>Helpdesk ticket text (copy and paste into a ticket)</summary><div class=\"row\"><button class=\"go\" id=\"cpt\">Copy</button></div><pre id=\"tkt\">"+esc(d.ticket||"")+"</pre></details>";}
+function bindFix(){document.querySelectorAll(".fix").forEach(b=>b.onclick=async()=>{
+  if(!confirm(b.dataset.c))return;b.disabled=true;const o=$("#fixout");o.style.display="block";o.textContent="Working...";
+  try{const r=await api("fix",{action:b.dataset.a,rule:b.dataset.r||""});o.textContent=r.output+"\n\n"+(r.ok?"Done. Click Diagnose again to re-test.":"Not completed.");}catch(e){o.textContent=e.message;}b.disabled=false;});}
+const TABS={
+ diagnose(){const opts='<option value="">Real network (this computer)</option>'+Object.entries(FAULTS).map(([k,v])=>`<option value="${esc(k)}">Simulate: ${esc(v)}</option>`).join("");
+  const f=form("dg","Diagnose",`<details style="width:100%"><summary class="mut">Practice mode (simulate a problem instead of testing your network)</summary><select id="sim">${opts}</select></details>`,()=>api("diagnose",{simulate:$("#sim").value}),async d=>{setTimeout(()=>{bindFix();const c=$("#cpt");if(c)c.onclick=()=>{navigator.clipboard.writeText($("#tkt").textContent);c.textContent="Copied";};},0);return verdictHtml(d);});
+  return f;},
+ ping(){return form("pg","Run test",'<input id="h" value="1.1.1.1" size="22"> <select id="n"><option>10</option><option>20</option><option>50</option></select> pings',
+  ()=>api("ping",{host:$("#h").value,count:$("#n").value}),async s=>table(["Sent","Received","Loss %","Min","Avg","Max","Jitter","Rating"],[[s.sent,s.received,s.loss_pct,s.min_ms,s.avg_ms,s.max_ms,s.jitter_ms,s.verdict]]));},
+ trace(){return form("tr","Trace route",'<input id="h" value="1.1.1.1" size="22">',()=>api("trace",{host:$("#h").value}),async t=>
+  !t.available?"<p>"+esc(t.note)+"</p>":table(["Hop","IP","Avg ms"],t.hops.map(h=>[h.hop,h.ip||"*",h.avg_ms==null?"*":h.avg_ms]))+(t.slow_hop?`<p class="s-WARN">Latency jumps ${t.slow_hop.jump_ms} ms at hop ${t.slow_hop.hop} (${esc(t.slow_hop.ip)})</p>`:"")+(t.note?`<p class="s-WARN">${esc(t.note)}</p>`:""));},
+ lan(){return form("ln",isSafe()?"Show devices":"Scan LAN",'<input id="c" placeholder="auto (your subnet), e.g. 192.168.1.0/24" size="38"> <span class="mut">Only scan networks you own or administer.</span>',()=>api("lan",{cidr:$("#c").value}),async r=>
+  r.note?"<p>"+esc(r.note)+"</p>":(r.info?'<p class="mut">'+esc(r.info)+"</p>":"")+"<p>"+esc(r.cidr)+": "+r.devices.length+" devices</p>"+table(["IP","MAC","Vendor hint","Hostname","Role"],r.devices.map(d=>[d.ip,d.mac,d.vendor,d.hostname,d.role])));},
+ subnet(){return form("sb","Calculate",'<input id="s" value="192.168.1.10/24" size="26"> VLSM (optional) <input id="v" placeholder="Sales=50,IT=20,Mgmt=10" size="26">',
+  ()=>$("#v").value?api("vlsm",{base:$("#s").value,reqs:$("#v").value}):api("subnet",{spec:$("#s").value}),async r=>
+  r.plan?table(["Name","Need","Subnet","Mask","First host","Last host","Spare"],r.plan.map(p=>[p.name,p.requested_hosts,p.cidr,p.netmask,p.first_host,p.last_host,p.spare_hosts])):table(["Field","Value"],Object.entries(r).map(([k,v])=>[SUBNET_LABELS[k]||k,v===true?"Yes":v===false?"No":v])));},
+ wifi(){return form("wf","Check Wi-Fi","",()=>api("wifi"),async r=>!r.available?"<p>"+esc(r.note)+"</p>":(r.connected?table(["SSID","Signal %","Channel","Quality"],[[r.connected.ssid,r.connected.signal_pct,r.connected.channel,r.quality]]):"<p>Not connected to Wi-Fi.</p>")+r.advice.map(a=>"<p>"+esc(a)+"</p>").join("")+"<h3>Nearby networks</h3>"+table(["SSID","Channel","Signal %"],r.nearby.map(a=>[a.ssid,a.channel,a.signal_pct])));},
+ services(){return form("sv","Check",'<input id="h" placeholder="printer or server IP, e.g. 192.168.1.50" size="34"> <select id="p"><option>office</option><option>printer</option><option>windows</option><option>web</option><option>mail</option></select>',
+  ()=>api("services",{host:$("#h").value,preset:$("#p").value}),async r=>"<p>"+esc(r.summary)+"</p>"+(r.info?'<p class="mut">'+esc(r.info)+"</p>":"")+table(["Port","Service","State","Meaning"],r.results.map(x=>[x.port,x.service,x.state,x.meaning])));},
+ health(){return form("hl","Check health","",()=>api("health"),async r=>table(["Item","Value"],[["Host",r.info.hostname],["OS",r.info.os],["Uptime (days)",r.info.uptime_days],["Memory used %",(r.info.memory||{}).used_pct]].concat(r.info.disks.map(d=>["Disk "+d.mount,d.used_pct+"% of "+d.total_gb+" GB"])))+table(["Status","Check","Details","Fix"],r.checks.map(c=>[ICON[c.status],c.title,c.detail,c.fix])));},
+ report(){const sims='<select id="sim"><option value="">Real network</option>'+Object.entries(FAULTS).map(([k,v])=>`<option value="${esc(k)}">Simulate: ${esc(v)}</option>`).join("")+'</select>';
+  const a=form("rp","Open report",sims,()=>api("report",{simulate:$("#sim").value}),async html=>{const u=URL.createObjectURL(new Blob([html],{type:"text/html"}));window.open(u,"_blank");return '<p>Report opened in a new tab. Ctrl+S saves it, Ctrl+P prints (choose "Save as PDF").</p>';});
+  const b=form("rs","Save report to the reports folder","",()=>api("savereport",{simulate:$("#sim").value}),async r=>'<p class="s-GOOD">Saved: '+esc(r.path)+'</p><p class="mut">It was also opened in your browser. Attach this file to the ticket or send it to the client.</p>');
+  return {inner:a.inner+b.inner,bind(){a.bind();b.bind();}};},
+ events(){return form("ev","Read event logs",'<select id="hrs"><option value="6">last 6 h</option><option value="24" selected>last 24 h</option><option value="72">last 3 days</option><option value="168">last 7 days</option></select>',()=>api("events",{hours:$("#hrs").value}),async r=>findingsHtml(r));},
+ monitor(){return form("mo","Start monitoring",'<select id="dur"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">120 s</option></select> <span class="mut">Checks gateway, internet, DNS and web. One lost sample is not an outage; 2 in a row is. For longer runs use: -Mode monitor -Duration 600</span>',()=>api("monitor",{duration:$("#dur").value,interval:2}),async r=>findingsHtml(r)+table(["Target","Method","Samples","Loss %","Avg ms","Max ms","Outages"],Object.entries(r.data.summary).map(([k,x])=>[k,x.method,x.samples,x.loss_pct,x.avg_ms,x.max_ms,x.outages])));},
+ mtu(){return form("mt","Measure MTU",'<input id="h" value="1.1.1.1" size="22">',()=>api("mtu",{host:$("#h").value}),async r=>findingsHtml(r));},
+ dnscheck(){return form("dc","Check DNS integrity","",()=>api("dnscheck"),async r=>findingsHtml(r));},
+ firewall(){return form("fw","Find the rule",'<input id="h" placeholder="host or IP" size="22"> <input id="p" value="443" size="6"> <span class="mut">Outbound TCP. Only reports; never changes rules.</span>',()=>api("firewall",{host:$("#h").value,port:$("#p").value}),async r=>findingsHtml(r));},
+ dhcp(){return form("dh","Look for DHCP servers",'<input id="al" placeholder="allowed DHCP servers (optional), e.g. 192.168.1.1" size="40"> <span class="mut">Sends one DHCP discover broadcast; takes no lease.</span>',()=>api("dhcp",{allowed:$("#al").value}),async r=>findingsHtml(r));},
+ vpn(){return form("vp","Check VPN","",()=>api("vpn"),async r=>findingsHtml(r));},
+ ad(){return form("ad","Check Active Directory","",()=>api("ad"),async r=>findingsHtml(r));},
+ speed(){return form("sp","Run speed test",'<input id="ex" placeholder="expected Mbps (optional)" size="22"> <span class="mut">Uses about 60 MB of data.</span>',()=>api("speed",{expected:$("#ex").value}),async r=>findingsHtml(r));},
+ bundle(){return form("bu","Create support bundle",'<label><input type="checkbox" id="bd"> include DHCP probe</label> <label><input type="checkbox" id="bs"> include speed test</label>',()=>api("bundle",{dhcp:$("#bd").checked?1:0,speed:$("#bs").checked?1:0}),async r=>'<p class="s-GOOD">Saved: '+esc(r.path)+'</p><p class="mut">'+esc(r.files)+' files, read-only data (contains IP/MAC addresses and the host name; no passwords).</p>'+((r.problems||[]).length?"<p class=\"s-WARN\">Could not collect: "+esc(r.problems.join("; "))+"</p>":""));}
+};
+const NAMES={diagnose:"Fix 'No Internet'",speed:"Speed test",wifi:"Wi-Fi",health:"PC health",ping:"Ping & quality",trace:"Traceroute",monitor:"Watch connection",mtu:"Packet size (MTU)",events:"Past problems",lan:"Devices on my network",services:"Printer / server",subnet:"Subnet calculator",dnscheck:"DNS safety",firewall:"Why is it blocked?",dhcp:"Unknown routers (DHCP)",vpn:"VPN",ad:"Domain login (AD)",report:"Full report",bundle:"Save all for support"};
+function show(k){CUR=k;const gi=Math.max(0,GROUPS.findIndex(x=>x[1].includes(k)));
+  $("#groups").innerHTML=GROUPS.map((g,n)=>`<button data-g="${n}" class="${n===gi?"on":""}">${esc(g[0])}</button>`).join("");
+  document.querySelectorAll("#groups button").forEach(b=>b.onclick=()=>show(GROUPS[+b.dataset.g][1][0]));
+  $("#tabs").innerHTML=GROUPS[gi][1].map(t=>`<button data-k="${t}" class="${t===k?"on":""}">${esc(NAMES[t])}${LOCK(t)?" (Deep)":""}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.k));
+  const f=LOCK(k)?lockedCard(k):TABS[k]();$("#main").innerHTML='<p class="intro">'+esc(INTRO[k]||"")+"</p>"+f.inner;f.bind();
+  if(k==="services"&&isSafe()){const p=$("#p");if(p)p.style.display="none";const n=document.createElement("p");n.className="mut";n.textContent="Safe mode checks only ports 53, 80, 443, 445 and 3389 (5 at a time, with short pauses). Turn on Deep scan for other ports.";$("#main").appendChild(n);}
+  if(k==="lan"&&isSafe()){const c=$("#c");if(c)c.style.display="none";const s=document.querySelector("#main .row .mut");if(s)s.style.display="none";$("#main .intro").textContent="Shows devices this computer talked to recently (nothing is sent to the network). Turn on Deep scan for a full sweep.";}}
+// ---- Safe mode / Deep scan
+let MODE={known:false,mode:"safe",admin:false,deep_tools:[]};
+const isSafe=()=>MODE.known&&MODE.mode!=="deep";
+const LOCK=k=>isSafe()&&MODE.deep_tools.includes(k);
+const DEEP_CONFIRM="Switch on Deep scan?\n\nDeep scan sends more network traffic (port checks, DHCP probe, speed test, monitoring). Security software may alert. Use it only on networks you are allowed to test.";
+function lockedCard(k){return {inner:`<div class="card"><p><b>${esc(NAMES[k])}</b> sends active probes, so it is locked in Safe mode.</p><div class="row"><button class="go" id="unlock">Turn on Deep scan</button></div></div>`,
+  bind(){$("#unlock").onclick=()=>{if(confirm(DEEP_CONFIRM))setMode("deep");};}};}
+function modeUi(){const box=$("#modebox"),ban=$("#banner");
+  if(!MODE.known){box.hidden=true;ban.hidden=true;return;}
+  box.hidden=false;ban.hidden=false;$("#deep").checked=MODE.mode==="deep";
+  if(MODE.mode==="deep"){ban.className="banner deep";ban.textContent="Deep scan is ON: active checks send more network traffic and security tools may alert. Administrator: "+(MODE.admin?"yes (one-click fixes available).":"no (one-click fixes need it).");}
+  else{ban.className="banner safe";ban.textContent="Safe mode: read-only checks. Active scans and one-click fixes are locked. Switch on Deep scan (top right) when you need them.";}}
+async function setMode(m){try{MODE=Object.assign(MODE,await api("mode",{set:m}),{known:true});}catch(e){alert(toolErr(e));}modeUi();show(CUR);}
+async function init(){
+  try{MODE=Object.assign(MODE,await api("mode"),{known:true});}catch(e){MODE.known=false;}  // older edition: no modes, nothing locked
+  modeUi();
+  if(MODE.known){
+    $("#deep").onchange=e=>{if(e.target.checked){if(!confirm(DEEP_CONFIRM)){e.target.checked=false;return;}setMode("deep");}else setMode("safe");};
+    $("#quit").onclick=async()=>{if(!confirm("Stop NetPulse?"))return;try{await api("quit");}catch(e){}document.body.innerHTML='<main><p>NetPulse has stopped. You can close this tab.</p></main>';};
+    let fails=0;setInterval(async()=>{try{await api("alive");fails=0;}catch(e){if(++fails>=3){document.body.innerHTML='<main><p>NetPulse has stopped. Close this tab and start NetPulse again.</p></main>';}}},20000);
+  }
+  show("diagnose");}
+init();
+</script></body></html>

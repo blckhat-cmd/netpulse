@@ -1,0 +1,25 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  linux-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: cd src && python -m netpulse demo
+  windows-powershell:
+    # windows-latest ships Windows PowerShell 5.1: the same engine users get with Run_NetPulse.bat
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: powershell -NoProfile -File src/netpulse.ps1 -Mode demo
+      - shell: powershell
+        run: powershell -NoProfile -File src/netpulse.ps1 -Mode diagnose -Simulate dns_down; exit 0
+      - shell: powershell
+        run: powershell -NoProfile -File src/netpulse.ps1 -Mode vpn; exit 0
+      - shell: powershell
+        run: powershell -NoProfile -File src/netpulse.ps1 -Mode events -Hours 1; exit 0

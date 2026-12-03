@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+netpulse_report.html
+*.log
+reports/
+dist/
+build/
+dist_nuitka/
+*.spec
+NetPulse.exe
+dist/
+build/
+NetPulse_Portable/
