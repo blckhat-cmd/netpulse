@@ -65,3 +65,7 @@ A rule delivered by Group Policy must be reported as `Blocked by policy rule: ..
 * **Ping on VPN:** latency is higher through the VPN, rated Fair, not reported as a fault. [shot](screenshots/v34_09_ping_vpn_on.png)
 
 Screenshots are cropped to the NetPulse window: browser bar, computer name, Wi-Fi names, ticket text and personal data are removed.
+
+### Kali Linux run (v3.4.0, real Kali machine on Wi-Fi)
+* **Demo:** `sh run_netpulse.sh demo` ran 28 simulated scenarios. All 28 verdicts matched the expected result, including the 11 "must NOT raise a fault" cases and the full-tunnel VPN case.
+* **Live diagnose:** `sh run_netpulse.sh diagnose` on a real Wi-Fi connection: all 9 layers `[OK]`, `HEALTHY` (High), router 18.3 ms avg, 0% loss. Correct. [shot](screenshots/kali_demo_and_diagnose.png)
