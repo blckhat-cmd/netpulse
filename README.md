@@ -1,5 +1,7 @@
 # NetPulse: Network & IT Support Toolkit
 
+[![tests](https://github.com/blckhat-cmd/netpulse/actions/workflows/tests.yml/badge.svg)](https://github.com/blckhat-cmd/netpulse/actions/workflows/tests.yml)
+
 One-click troubleshooting for what an IT support / network technician sees every day.
 **Windows: nothing to install** (uses the PowerShell built into Windows 10/11). **Kali / Linux: uses python3** (already installed). 
 
